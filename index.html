@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>▽</title>
+<style>
+  :root{
+    --bg:#060607;
+    --panel-bg:rgba(20,20,20,0.65);
+    --text:#e6e6e6;
+    --muted:#9a9a9a;
+    --glass-blur:6px;
+    --transition:300ms cubic-bezier(.2,.9,.2,1);
+    --max-width:1100px;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial;color:var(--text)}
+  .wrap{max-width:var(--max-width);margin:32px auto;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;width:calc(100% - 48px);align-items:start}
+  .card{background:var(--panel-bg);padding:44px 28px;border-radius:12px;box-shadow:0 6px 28px rgba(0,0,0,0.6);backdrop-filter:blur(var(--glass-blur));display:flex;flex-direction:column;justify-content:space-between;min-height:320px;position:relative;transition:transform var(--transition),box-shadow var(--transition);border:1px solid rgba(255,255,255,0.02)}
+  .question{font-size:24px;text-align:center;margin:10px 0 28px;letter-spacing:0.6px}
+  .input-row{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:auto}
+  .txt{background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:14px 16px;width:100%;border-radius:8px;font-size:18px;letter-spacing:1px;outline:none;transition:box-shadow var(--transition),color var(--transition),border-color var(--transition)}
+  .check-btn{width:64px;height:44px;border-radius:8px;border:none;background:linear-gradient(180deg,#222,#1a1a1a);color:var(--text);cursor:pointer;display:inline-grid;place-items:center;transition:transform var(--transition),box-shadow var(--transition),background var(--transition);font-size:18px;user-select:none}
+  .check-btn.x{background:linear-gradient(180deg,#8b2b2b,#6b1f1f);box-shadow:0 6px 18px rgba(139,43,43,0.25);color:#fff}
+  .check-btn.v{background:linear-gradient(180deg,#2f6f2f,#1f5f1f);box-shadow:0 6px 18px rgba(47,111,47,0.25);color:#fff;cursor:default}
+  .status{position:absolute;left:18px;bottom:14px;font-size:13px;color:var(--muted)}
+  #logo{position:fixed;top:18px;right:18px;width:64px;height:64px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6))}
+  .final-overlay{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:60}
+  .final-card{width:min(78vw,980px);aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,0.8);transform:scale(0.75) translateY(40px);opacity:0;transition:transform 1200ms cubic-bezier(.2,.9,.2,1),opacity 900ms ease;border:2px solid rgba(255,255,255,0.03);background:black;display:flex;align-items:center;justify-content:center}
+  .final-card.show{transform:scale(1) translateY(0);opacity:1}
+  .final-card img{width:100%;height:100%;object-fit:cover;display:block}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr;gap:18px;padding-bottom:120px}.card{min-height:220px;padding:28px}.question{font-size:20px}}
+</style>
+</head>
+<body>
+
+<img id="logo" src="logo.gif" alt="logo">
+
+<main class="wrap" role="main" aria-live="polite">
+
+  <section class="card" aria-labelledby="q1title">
+    <h2 id="q1title" class="question">Quais caminhos você pode seguir?</h2>
+    <div class="input-row">
+      <input id="q1" class="txt" type="text" aria-label="campo 1" placeholder="Digite aqui" autocomplete="off" />
+      <button id="b1" class="check-btn" aria-label="verificar 1" title="verificar">✔</button>
+    </div>
+    <div id="s1" class="status" aria-hidden="true">Aguardando</div>
+  </section>
+
+  <section class="card" aria-labelledby="q2title">
+    <h2 id="q2title" class="question">Quem é Você?</h2>
+    <div class="input-row">
+      <input id="q2" class="txt" type="text" aria-label="campo 2" placeholder="Digite aqui" autocomplete="off" />
+      <button id="b2" class="check-btn" aria-label="verificar 2" title="verificar">✔</button>
+    </div>
+    <div id="s2" class="status" aria-hidden="true">Aguardando</div>
+  </section>
+
+  <section class="card" aria-labelledby="q3title">
+    <h2 id="q3title" class="question">Qual é sua Missão?</h2>
+    <div class="input-row">
+      <input id="q3" class="txt" type="text" aria-label="campo 3" placeholder="Digite aqui" autocomplete="off" />
+      <button id="b3" class="check-btn" aria-label="verificar 3" title="verificar">✔</button>
+    </div>
+    <div id="s3" class="status" aria-hidden="true">Aguardando</div>
+  </section>
+
+</main>
+
+<div id="final" class="final-overlay" aria-hidden="true">
+  <div id="finalCard" class="final-card" role="dialog" aria-modal="true" aria-label="Conquista desbloqueada">
+    <img id="finalImg" alt="fundo final" />
+  </div>
+</div>
+
+<script>
+(async function(){
+  async function H(s){let b=new TextEncoder().encode(s);let d=await crypto.subtle.digest("SHA-256",b);return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+
+  const A=[document.getElementById("q1"),document.getElementById("q2"),document.getElementById("q3")];
+  const B=[document.getElementById("b1"),document.getElementById("b2"),document.getElementById("b3")];
+  const S=[document.getElementById("s1"),document.getElementById("s2"),document.getElementById("s3")];
+
+  const K=[
+    "eb9b645f89122f33842556fca34c2e42416a56fbcde25815328a53d63d2aa7ad",
+    "2471d184c05e3ca3a5a802d34bd8f75b2bd0f1c0f56dffd432d838ccf5b811dc",
+    "164dc3d8f493a2c8952efa00b95ec8be2b8eede97d7fa37bca09025c78bf84b5"
+  ];
+
+  let F=[false,false,false],G=0,T=[null,null,null];
+
+  function trim(v){return v.replace(/^\s+|\s+$/g,"");}
+
+  function bad(i){
+    clearTimeout(T[i]);
+    B[i].classList.add("x");
+    S[i].textContent="Inválido";
+    let n=document.getElementById("ariaAnnounce")||(()=>{let d=document.createElement("div");d.id="ariaAnnounce";d.style.position="absolute";d.style.left="-9999px";d.setAttribute("aria-live","polite");document.body.appendChild(d);return d;})();
+    n.textContent="Item "+(i+1)+" inválido";
+    T[i]=setTimeout(()=>{B[i].classList.remove("x");S[i].textContent="Aguardando";},4000);
+  }
+
+  function ok(i){
+    if(F[i]) return;
+    F[i]=true; G++;
+    B[i].classList.remove("x"); B[i].classList.add("v");
+    B[i].disabled=true; A[i].disabled=true;
+    S[i].textContent="Concluído";
+    let n=document.getElementById("ariaAnnounce")||(()=>{let d=document.createElement("div");d.id="ariaAnnounce";d.style.position="absolute";d.style.left="-9999px";d.setAttribute("aria-live","polite");document.body.appendChild(d);return d;})();
+    n.textContent="Item "+(i+1)+" concluído";
+    if(G===3) showFinal();
+  }
+
+  async function check(i){
+    const v=trim(A[i].value);
+    const hv=await H(v);
+    hv===K[i]?ok(i):bad(i);
+  }
+
+  B.forEach((btn,idx)=>btn.addEventListener("click",()=>check(idx)));
+  A.forEach((inp,idx)=>inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); check(idx); } }));
+
+  // bloco cifrado (link não aparece explicitamente aqui)
+  // base64 do XOR do link com chave interna
+  const ENC = "DgYVFx4JQVs2RQ8fBhIfHQ0bMkRVQBklG0kYWjgCAA==";
+
+  // chave ofuscada numericamente (não é senha solicitada a usuário)
+  // para reconstruir: subtrai (index+3) de cada elemento
+  const KOF = [105,118,102,109,116,59,119,126,106,119];
+
+  function b64ToBytes(b64){
+    const s = atob(b64);
+    const a = new Uint8Array(s.length);
+    for(let i=0;i<s.length;i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+
+  function rebuildKey(){
+    const arr = KOF.map((v,i)=> v - (i + 3));
+    return String.fromCharCode.apply(null, arr);
+  }
+
+  function xorDecryptBytes(ctBytes, keyStr){
+    const keyBytes = new Uint8Array(new TextEncoder().encode(keyStr));
+    const out = new Uint8Array(ctBytes.length);
+    for(let i=0;i<ctBytes.length;i++){
+      out[i] = ctBytes[i] ^ keyBytes[i % keyBytes.length];
+    }
+    return out;
+  }
+
+  function showFinal(){
+    const o=document.getElementById("final"), c=document.getElementById("finalCard"), img=document.getElementById("finalImg");
+    // tenta decifrar e carregar link
+    try{
+      const ct = b64ToBytes(ENC);
+      const key = rebuildKey(); // chave construída em runtime
+      const plainBytes = xorDecryptBytes(ct, key);
+      const url = new TextDecoder().decode(plainBytes);
+      // define src apenas quando necessário
+      img.src = url;
+      pop(o,c);
+    }catch(e){
+      // falha: exibe overlay sem imagem
+      console.warn("decifrar falhou", e);
+      pop(o,c);
+    }
+  }
+
+  function pop(o,c){
+    o.removeAttribute("aria-hidden");
+    document.body.style.transition="filter 600ms ease";
+    document.body.style.filter="blur(2px) brightness(0.7)";
+    setTimeout(()=>c.classList.add("show"),80);
+    function close(){ c.classList.remove("show"); document.body.style.filter=""; setTimeout(()=>{ o.setAttribute("aria-hidden","true"); document.removeEventListener("keydown",k); c.removeEventListener("click",close); },700); }
+    function k(e){ if(e.key==="Escape") close(); }
+    document.addEventListener("keydown",k);
+    c.addEventListener("click",close);
+  }
+
+})();
+</script>
+</body>
+</html>
